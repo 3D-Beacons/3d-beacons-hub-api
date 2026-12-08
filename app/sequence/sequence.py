@@ -1,7 +1,10 @@
+import re
 from typing import List, Optional
+from urllib.parse import urlencode
 
 import pydantic
 from celery.result import AsyncResult
+from fastapi import Depends, HTTPException
 from fastapi.params import Query
 from fastapi.routing import APIRouter
 from starlette.responses import JSONResponse
@@ -14,6 +17,7 @@ from starlette.status import (
 
 from app import logger
 from app.config import get_base_service_url, get_services
+from app.constants import PROTEIN_SEQUENCE_PATTERN
 from app.constants import (
     JOB_FAILED_ERROR_MESSAGE,
     JOB_SUBMISSION_ERROR_MESSAGE,
@@ -41,7 +45,11 @@ from app.sequence.schema import (
     SequenceOverview,
     SequenceSummary,
 )
-from app.utils import get_final_service_url, send_async_requests
+from app.utils import (
+    get_final_service_url,
+    reject_unknown_query_params,
+    send_async_requests,
+)
 from worker.cache.utils import (
     clear_celery_task_id,
     clear_jobdispatcher_id,
@@ -52,7 +60,7 @@ from worker.cache.utils import (
 )
 from worker.worker import retrieve_result
 
-sequence_route = APIRouter()
+sequence_route = APIRouter(dependencies=[Depends(reject_unknown_query_params)])
 
 
 @sequence_route.post(
@@ -170,7 +178,9 @@ async def result(
 )
 async def sequence_summary_api(
     id: str = Query(
-        ..., description="Identifier for the type specified in the type parameter"
+        ...,
+        pattern=r"^[A-Za-z0-9]+$",
+        description="Identifier for the type specified in the type parameter",
     ),
     type: Optional[SequenceIdType] = Query(
         SequenceIdType.SEQUENCE, description="Type of the identifier"
@@ -180,6 +190,14 @@ async def sequence_summary_api(
     Retrieve a summary of experimentally determined and predicted structure "
     "models available for a sequence.
     """
+    if type == SequenceIdType.SEQUENCE:
+        if not re.fullmatch(PROTEIN_SEQUENCE_PATTERN, id):
+            raise HTTPException(status_code=422, detail="Invalid protein sequence")
+    elif type == SequenceIdType.CRC64 and not re.fullmatch(r"[A-Fa-f0-9]{16}", id):
+        raise HTTPException(status_code=422, detail="Invalid CRC64 checksum")
+    elif type == SequenceIdType.MD5 and not re.fullmatch(r"[A-Fa-f0-9]{32}", id):
+        raise HTTPException(status_code=422, detail="Invalid MD5 checksum")
+
     result = await fetch_sequence_summary(id, type)
     if result is None:
         return JSONResponse(
@@ -198,10 +216,11 @@ async def fetch_sequence_summary(
     for service in services:
         base_url = get_base_service_url(service["provider"])
         final_url = get_final_service_url(
-            base_url, service["accessPoint"], f"?id={id}&type={type.value}"
+            base_url,
+            service["accessPoint"],
+            f"?{urlencode({'id': id, 'type': type.value})}",
         )
         calls.append(final_url)
-    print(calls)
 
     result = await send_async_requests(calls)
     final_result = []

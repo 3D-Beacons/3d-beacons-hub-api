@@ -38,6 +38,40 @@ async def test_search_job_id_from_cache(
 
 
 @pytest.mark.asyncio
+async def test_sequence_search_rejects_non_sequence_input(mocker):
+    submit = mocker.patch("app.sequence.sequence.submit_sequence_search_job")
+
+    response = await client.post(
+        "/sequence/search", json={"sequence": "MALICIOUS;SELECT SLEEP(15)"}
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    submit.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_sequence_summary_accepts_ambiguity_residue_o(mocker):
+    fetch_summary = mocker.patch(
+        "app.sequence.sequence.fetch_sequence_summary", return_value=None
+    )
+
+    response = await client.get("/sequence/summary?id=MOO")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    fetch_summary.assert_awaited_once_with("MOO", SequenceIdType.SEQUENCE)
+
+
+@pytest.mark.asyncio
+async def test_sequence_summary_rejects_invalid_sequence_id(mocker):
+    send_requests = mocker.patch("app.sequence.sequence.send_async_requests")
+
+    response = await client.get("/sequence/summary?id=SELECT%20SLEEP%2815%29")
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    send_requests.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_result_api_no_job_id(
     mocker,
 ):

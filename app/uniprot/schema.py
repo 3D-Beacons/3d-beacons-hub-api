@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
 from pydantic import BaseModel, Field, RootModel
+
+from app.constants import UNIPROT_ACCESSION_PATTERN
 
 
 class StrictBaseModel(BaseModel):
@@ -657,7 +659,7 @@ class PdbSummary(StrictBaseModel):
 
 
 class AccessionListRequest(StrictBaseModel):
-    accessions: List[str] = Field(
+    accessions: List[Annotated[str, Field(pattern=UNIPROT_ACCESSION_PATTERN)]] = Field(
         ...,
         description="A list of UniProt accessions",
         json_schema_extra={"example": ["P00734", "P38398"]},

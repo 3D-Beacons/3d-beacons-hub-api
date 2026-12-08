@@ -1,12 +1,14 @@
-from typing import Any, Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set
+from urllib.parse import urlencode
 
+from fastapi import Depends
 from fastapi.params import Path, Query
 from fastapi.routing import APIRouter
 from starlette import status
 from starlette.responses import JSONResponse
 
 from app.config import GIFTS_API, MAX_POST_LIMIT, get_services
-from app.constants import ENSEMBL_QUAL_DESC
+from app.constants import ENSEMBL_GENE_ID_PATTERN, ENSEMBL_QUAL_DESC
 from app.ensembl.schema import EnsemblSummary
 from app.uniprot.helper import (
     get_list_of_uniprot_summary_helper,
@@ -14,9 +16,14 @@ from app.uniprot.helper import (
     get_uniprot_name,
 )
 from app.uniprot.schema import AccessionListRequest
-from app.utils import clean_args, request_get
+from app.utils import (
+    clean_args,
+    reject_unknown_query_params,
+    request_get,
+    validate_provider_value,
+)
 
-ensembl_route = APIRouter()
+ensembl_route = APIRouter(dependencies=[Depends(reject_unknown_query_params)])
 
 
 @ensembl_route.get(
@@ -27,8 +34,9 @@ ensembl_route = APIRouter()
     tags=["Ensembl"],
 )
 async def get_ensembl_summary(
-    qualifier: Any = Path(
+    qualifier: str = Path(
         ...,
+        pattern=ENSEMBL_GENE_ID_PATTERN,
         description=ENSEMBL_QUAL_DESC,
         openapi_examples={
             "default": {
@@ -37,7 +45,7 @@ async def get_ensembl_summary(
             }
         },
     ),
-    provider: Optional[Any] = Query(
+    provider: Optional[str] = Query(
         None, enum=[x["provider"] for x in get_services("summary")]
     ),
 ):
@@ -50,6 +58,7 @@ async def get_ensembl_summary(
     Returns:
         Result: A Result summary object with experimental and theoretical models.
     """
+    validate_provider_value(provider, {x["provider"] for x in get_services("summary")})
     ensembl_summary = await get_ensembl_summary_helper(qualifier, provider)
 
     if not ensembl_summary:
@@ -142,7 +151,9 @@ async def get_ensembl_mappings(qualifier: str):
     Returns:
         Dict: Mappings for a gene ID.
     """
-    result = await request_get(f"{GIFTS_API}?searchTerm={qualifier}&format=json")
+    result = await request_get(
+        f"{GIFTS_API}?{urlencode({'searchTerm': qualifier, 'format': 'json'})}"
+    )
 
     if result.status_code == status.HTTP_200_OK:
         return dict(result.json()).get("results")[0]

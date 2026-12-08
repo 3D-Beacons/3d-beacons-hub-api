@@ -27,6 +27,9 @@
 ## About the 3D-Beacons Hub API
 The 3D-Beacons Hub API is an integrator that makes API requests to Beacon APIs and collates, ranks and exposes data. The Hub API is using the [3D-Beacons Registry](https://github.com/3D-Beacons/3d-beacons-registry) to look up which Beacons support what API endpoint.
 
+### Input validation
+
+Requests with unsupported query parameters or malformed identifiers and filters are rejected with HTTP 422 before outbound requests are made. Template filters accept four-character PDB identifiers, documented assembly/chain forms, and extended identifiers using the `pdb_` prefix followed by eight alphanumeric characters (for example, `pdb_1000axyz`).
 
 ## Getting Started
 These instructions will get you a copy of the project up and running on your local machine for development and testing purposes.
