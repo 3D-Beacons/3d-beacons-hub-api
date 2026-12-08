@@ -56,7 +56,7 @@ cryptography==50.0.0
     #   types-redis
 distlib==0.4.1
     # via virtualenv
-dnspython==2.8.0
+dnspython==2.9.2
     # via eventlet
 eventlet==0.40.4
     # via 3d-beacons-hub-api (pyproject.toml)
