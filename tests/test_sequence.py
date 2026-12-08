@@ -50,6 +50,18 @@ async def test_sequence_search_rejects_non_sequence_input(mocker):
 
 
 @pytest.mark.asyncio
+async def test_sequence_summary_accepts_ambiguity_residue_o(mocker):
+    fetch_summary = mocker.patch(
+        "app.sequence.sequence.fetch_sequence_summary", return_value=None
+    )
+
+    response = await client.get("/sequence/summary?id=MOO")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    fetch_summary.assert_awaited_once_with("MOO", SequenceIdType.SEQUENCE)
+
+
+@pytest.mark.asyncio
 async def test_sequence_summary_rejects_invalid_sequence_id(mocker):
     send_requests = mocker.patch("app.sequence.sequence.send_async_requests")
 
