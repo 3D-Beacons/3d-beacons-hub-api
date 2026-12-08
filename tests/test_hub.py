@@ -98,6 +98,24 @@ async def test_uniprot_summary_forwards_beacon_query_filters(
 
 # Using 'with TestClient' to test the startup and shutdown events
 @pytest.mark.asyncio
+async def test_uniprot_summary_accepts_12_character_template(
+    mocker, uniprot_summary
+):
+    future = asyncio.Future()
+    future.set_result(uniprot_summary)
+    summary_helper = mocker.patch(
+        "app.uniprot.uniprot.get_uniprot_summary_helper", return_value=future
+    )
+
+    response = await client.get(
+        "/uniprot/summary/P38398.json?template=ABCDEFGHIJKL"
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert summary_helper.call_args.args[2] == "ABCDEFGHIJKL"
+
+
+@pytest.mark.asyncio
 async def test_uniprot_summary_rejects_malicious_template_before_forwarding(mocker):
     send_requests = mocker.patch("app.uniprot.helper.send_async_requests")
 

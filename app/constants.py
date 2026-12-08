@@ -8,7 +8,7 @@ UNIPROT_QUALIFIER_PATTERN = (
     r"^(?:[A-Za-z0-9]{6,10}|[A-Za-z0-9]+_[A-Za-z0-9]+|[A-Fa-f0-9]{16})$"
 )
 ENSEMBL_GENE_ID_PATTERN = r"^ENS[A-Z]*G[0-9]+(?:\.[0-9]+)?$"
-PDB_TEMPLATE_PATTERN = r"^[A-Za-z0-9]{4}(?:[./][A-Za-z0-9]+){0,2}$"
+PDB_TEMPLATE_PATTERN = r"^(?:[A-Za-z0-9]{4}|[A-Za-z0-9]{12})(?:[./][A-Za-z0-9]+){0,2}$"
 RESIDUE_RANGE_PATTERN = r"^[0-9]+-[0-9]+$"
 PROTEIN_SEQUENCE_PATTERN = r"^[ACDEFGHIKLMNPQRSTVWYBXZJUO]+$"
 QUERY_DESC = (
