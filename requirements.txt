@@ -16,7 +16,7 @@ celery==5.4.0
     # via
     #   3d-beacons-hub-api (pyproject.toml)
     #   flower
-certifi==2026.5.20
+certifi==2026.10.18
     # via
     #   httpcore
     #   httpx
