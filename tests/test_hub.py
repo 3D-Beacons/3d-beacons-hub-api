@@ -107,9 +107,7 @@ async def test_uniprot_summary_accepts_prefixed_12_character_template(
         "app.uniprot.uniprot.get_uniprot_summary_helper", return_value=future
     )
 
-    response = await client.get(
-        "/uniprot/summary/P38398.json?template=pdb_1000axyz"
-    )
+    response = await client.get("/uniprot/summary/P38398.json?template=pdb_1000axyz")
 
     assert response.status_code == status.HTTP_200_OK
     assert summary_helper.call_args.args[2] == "pdb_1000axyz"
@@ -119,9 +117,7 @@ async def test_uniprot_summary_accepts_prefixed_12_character_template(
 async def test_uniprot_summary_rejects_unprefixed_12_character_template(mocker):
     summary_helper = mocker.patch("app.uniprot.uniprot.get_uniprot_summary_helper")
 
-    response = await client.get(
-        "/uniprot/summary/P38398.json?template=ABCDEFGHIJKL"
-    )
+    response = await client.get("/uniprot/summary/P38398.json?template=ABCDEFGHIJKL")
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
     summary_helper.assert_not_called()
