@@ -213,7 +213,7 @@ vine==5.1.0
     #   amqp
     #   celery
     #   kombu
-virtualenv==21.4.2
+virtualenv==21.14.13
     # via pre-commit
 wcwidth==0.7.0
     # via prompt-toolkit
