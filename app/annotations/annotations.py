@@ -1,6 +1,6 @@
-from typing import Any, Optional
+from typing import Optional
 
-from fastapi import Path, Query
+from fastapi import Depends, Path, Query
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRouter
 from starlette import status
@@ -8,10 +8,22 @@ from starlette import status
 from app import logger
 from app.annotations.schema import Annotation, FeatureType
 from app.config import get_base_service_url, get_services
-from app.constants import UNIPROT_ID_PARAM, UNIPROT_QUAL_DESC, UNIPROT_RANGE_DESC
-from app.utils import clean_args, get_final_service_url, send_async_requests
+from app.constants import (
+    RESIDUE_RANGE_PATTERN,
+    UNIPROT_ID_PARAM,
+    UNIPROT_QUALIFIER_PATTERN,
+    UNIPROT_QUAL_DESC,
+    UNIPROT_RANGE_DESC,
+)
+from app.utils import (
+    clean_args,
+    get_final_service_url,
+    reject_unknown_query_params,
+    send_async_requests,
+    validate_provider_value,
+)
 
-annotations_route = APIRouter()
+annotations_route = APIRouter(dependencies=[Depends(reject_unknown_query_params)])
 
 
 @annotations_route.get(
@@ -26,8 +38,9 @@ annotations_route = APIRouter()
     response_model_exclude_none=True,
 )
 async def get_annotations_api(
-    uniprot_qualifier: Any = Path(
+    uniprot_qualifier: str = Path(
         ...,
+        pattern=UNIPROT_QUALIFIER_PATTERN,
         description=UNIPROT_QUAL_DESC,
         openapi_examples={
             "default": {
@@ -39,10 +52,15 @@ async def get_annotations_api(
     annotation_type: FeatureType = Query(
         ..., description="Annotation type", alias="type"
     ),
-    provider: Optional[Any] = Query(
+    provider: Optional[str] = Query(
         None, enum=[x["provider"] for x in get_services("annotations")]
     ),
-    res_range: Any = Query(None, alias="range", description=UNIPROT_RANGE_DESC),
+    res_range: Optional[str] = Query(
+        None,
+        pattern=RESIDUE_RANGE_PATTERN,
+        alias="range",
+        description=UNIPROT_RANGE_DESC,
+    ),
 ):
     f"""Returns annotation details for a UniProt accession
 
@@ -60,6 +78,9 @@ async def get_annotations_api(
     """
 
     uniprot_qualifier = uniprot_qualifier.upper()
+    validate_provider_value(
+        provider, {x["provider"] for x in get_services("annotations")}
+    )
 
     results = await get_annotations_api_helper(
         uniprot_qualifier, annotation_type, provider, res_range

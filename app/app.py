@@ -117,12 +117,6 @@ def custom_openapi():
             tags=app.openapi_tags,
             servers=app.servers,
         )
-        for _, method_item in app.openapi_schema.get("paths").items():
-            for _, param in method_item.items():
-                responses = param.get("responses")
-                # remove 422 response, also can remove other status code
-                if "422" in responses:
-                    del responses["422"]
     return app.openapi_schema
 
 

@@ -1,3 +1,4 @@
+from fastapi import Depends
 from fastapi.encoders import jsonable_encoder
 from fastapi.routing import APIRouter
 from starlette import status
@@ -5,9 +6,13 @@ from starlette.responses import JSONResponse
 
 from app.config import get_base_service_url, get_services
 from app.health.schema import HealthResponse, HealthStatus
-from app.utils import get_final_service_url, send_async_requests
+from app.utils import (
+    get_final_service_url,
+    reject_unknown_query_params,
+    send_async_requests,
+)
 
-health_route = APIRouter()
+health_route = APIRouter(dependencies=[Depends(reject_unknown_query_params)])
 
 
 @health_route.get(

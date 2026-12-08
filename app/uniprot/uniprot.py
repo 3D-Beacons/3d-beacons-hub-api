@@ -1,7 +1,8 @@
-from typing import Any, List, Optional
+from typing import List, Optional
 from urllib.parse import urlencode
 
 import pydantic
+from fastapi import Depends
 from fastapi.params import Path, Query
 from fastapi.routing import APIRouter
 from starlette import status
@@ -12,7 +13,10 @@ from app.config import get_base_service_url, get_services
 from app.constants import (
     QUERY_DESC,
     TEMPLATE_DESC,
+    UNIPROT_QUALIFIER_PATTERN,
     UNIPROT_QUAL_DESC,
+    PDB_TEMPLATE_PATTERN,
+    RESIDUE_RANGE_PATTERN,
     UNP_CHECKSUM_DESC,
 )
 from app.uniprot.helper import (
@@ -28,9 +32,15 @@ from app.uniprot.schema import (
     UniprotEntry,
     UniprotSummary,
 )
-from app.utils import clean_args, get_final_service_url, send_async_requests
+from app.utils import (
+    clean_args,
+    get_final_service_url,
+    reject_unknown_query_params,
+    send_async_requests,
+    validate_provider_value,
+)
 
-uniprot_route = APIRouter()
+uniprot_route = APIRouter(dependencies=[Depends(reject_unknown_query_params)])
 
 
 @uniprot_route.get(
@@ -49,24 +59,26 @@ uniprot_route = APIRouter()
     """,
 )
 async def get_uniprot_summary(
-    qualifier: Any = Path(
+    qualifier: str = Path(
         ...,
+        pattern=UNIPROT_QUALIFIER_PATTERN,
         description=QUERY_DESC,
         openapi_examples={
             "default": {"summary": "Example qualifier", "value": "P38398"}
         },
     ),
-    provider: Optional[Any] = Query(
+    provider: Optional[str] = Query(
         None, enum=[x["provider"] for x in get_services("summary")]
     ),
-    template: Optional[Any] = Query(
+    template: Optional[str] = Query(
         None,
+        pattern=PDB_TEMPLATE_PATTERN,
         description=TEMPLATE_DESC,
     ),
-    res_range: Optional[Any] = Query(
+    res_range: Optional[str] = Query(
         None,
         description="Specify a UniProt sequence residue range",
-        pattern="^[0-9]+-[0-9]+$",
+        pattern=RESIDUE_RANGE_PATTERN,
         alias="range",
     ),
     exclude_provider: Optional[str] = Query(
@@ -74,7 +86,9 @@ async def get_uniprot_summary(
         description="Provider to exclude.",
         enum=[x["provider"] for x in get_services("summary")],
     ),
-    uniprot_checksum: Optional[str] = Query(None, description=UNP_CHECKSUM_DESC),
+    uniprot_checksum: Optional[str] = Query(
+        None, pattern=r"^[A-Fa-f0-9]{16}$", description=UNP_CHECKSUM_DESC
+    ),
 ):
     f"""Returns summary of experimental and theoretical models for a UniProt
     accession or entry name
@@ -90,6 +104,10 @@ async def get_uniprot_summary(
     Returns:
         Result: A Result summary object with experimental and theoretical models.
     """
+    supported_providers = {x["provider"] for x in get_services("summary")}
+    validate_provider_value(provider, supported_providers)
+    validate_provider_value(exclude_provider, supported_providers)
+
     results = await get_uniprot_summary_helper(
         qualifier,
         provider,
@@ -125,6 +143,10 @@ async def get_list_of_uniprot_summary(list_request: AccessionListRequest):
         Result: A list of Result summary object with experimental and theoretical
         models for UniProt accessions.
     """
+
+    supported_providers = {x["provider"] for x in get_services("summary")}
+    validate_provider_value(list_request.provider, supported_providers)
+    validate_provider_value(list_request.exclude_provider, supported_providers)
 
     results = await get_list_of_uniprot_summary_helper(list_request)
 
@@ -164,7 +186,7 @@ async def get_uniprot_helper(
         )
 
         if res_range:
-            final_url = f"{final_url}&range={res_range}"
+            final_url = f"{final_url}&{urlencode({'range': res_range})}"
         if template is not None:
             final_url = f"{final_url}&{urlencode({'template': template})}"
 
@@ -234,28 +256,32 @@ async def get_uniprot_helper(
     """,
 )
 async def get_uniprot(
-    qualifier: Any = Path(
+    qualifier: str = Path(
         ...,
+        pattern=UNIPROT_QUALIFIER_PATTERN,
         description=QUERY_DESC,
         openapi_examples={
             "default": {"summary": "Example qualifier", "value": "P38398"}
         },
     ),
-    provider: Optional[Any] = Query(
+    provider: Optional[str] = Query(
         None, enum=[x["provider"] for x in get_services("uniprot")]
     ),
-    template: Optional[Any] = Query(
+    template: Optional[str] = Query(
         None,
+        pattern=PDB_TEMPLATE_PATTERN,
         description="Template is 4 letter PDB code, or 4 letter code with "
         "assembly ID and chain for SMTL entries",
     ),
-    res_range: Optional[Any] = Query(
+    res_range: Optional[str] = Query(
         None,
         description="Specify a UniProt sequence residue range",
-        pattern="^[0-9]+-[0-9]+$",
+        pattern=RESIDUE_RANGE_PATTERN,
         alias="range",
     ),
-    uniprot_checksum: Optional[str] = Query(None, description=UNP_CHECKSUM_DESC),
+    uniprot_checksum: Optional[str] = Query(
+        None, pattern=r"^[A-Fa-f0-9]{16}$", description=UNP_CHECKSUM_DESC
+    ),
 ):
     f"""Returns experimental and theoretical models for a UniProt accession or entry name
 
@@ -270,6 +296,8 @@ async def get_uniprot(
     Returns:
         Result: A Result object with experimental and theoretical models.
     """
+
+    validate_provider_value(provider, {x["provider"] for x in get_services("uniprot")})
 
     results = await get_uniprot_helper(
         qualifier,

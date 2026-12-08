@@ -98,6 +98,73 @@ async def test_uniprot_summary_forwards_beacon_query_filters(
 
 # Using 'with TestClient' to test the startup and shutdown events
 @pytest.mark.asyncio
+async def test_uniprot_summary_rejects_malicious_template_before_forwarding(mocker):
+    send_requests = mocker.patch("app.uniprot.helper.send_async_requests")
+
+    response = await client.get(
+        "/uniprot/summary/P38398.json?template=%28select%280%29from%28select%28sleep%2815%29%29%29v%29"
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    send_requests.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_uniprot_summary_rejects_unsupported_query_parameter(mocker):
+    send_requests = mocker.patch("app.uniprot.helper.send_async_requests")
+
+    response = await client.get("/uniprot/summary/P38398.json?unsupported=value")
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.json()["detail"]["unsupported_parameters"] == ["unsupported"]
+    send_requests.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_uniprot_summary_rejects_unknown_provider(mocker):
+    send_requests = mocker.patch("app.uniprot.helper.send_async_requests")
+
+    response = await client.get("/uniprot/summary/P38398.json?provider=not-a-provider")
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    send_requests.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_annotations_reject_invalid_range_before_forwarding(mocker):
+    send_requests = mocker.patch("app.annotations.annotations.send_async_requests")
+
+    response = await client.get(
+        "/annotations/P0DTD1.json?type=DOMAIN&range=1%29%20OR%201%3D1"
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    send_requests.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_ensembl_rejects_invalid_qualifier_before_lookup(mocker):
+    request_get = mocker.patch("app.ensembl.ensembl.request_get")
+
+    response = await client.get("/ensembl/summary/ENSG00001%3Fsleep.json")
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    request_get.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_uniprot_summary_rejects_invalid_accession_in_list(mocker):
+    send_requests = mocker.patch("app.uniprot.helper.send_async_requests")
+
+    response = await client.post(
+        "/uniprot/summary", json={"accessions": ["P38398;SELECT SLEEP(15)"]}
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    send_requests.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_get_uniprot_api(mocker, valid_uniprot, uniprot_details, registry):
     async with TestClient(app) as client:
         future = asyncio.Future()

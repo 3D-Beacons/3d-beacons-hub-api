@@ -4,6 +4,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 from app.constants import (
+    PROTEIN_SEQUENCE_PATTERN,
     JOB_FAILED_ERROR_MESSAGE,
     JOB_SUBMISSION_ERROR_MESSAGE,
     NO_JOB_FOUND_MESSAGE,
@@ -13,7 +14,7 @@ from app.uniprot.schema import UniprotSummary
 
 
 class Sequence(BaseModel):
-    sequence: str
+    sequence: str = Field(..., pattern=PROTEIN_SEQUENCE_PATTERN)
 
 
 class JobSubmissionErrorMessage(BaseModel):

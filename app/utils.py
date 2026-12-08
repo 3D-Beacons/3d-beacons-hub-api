@@ -5,11 +5,40 @@ import re
 import time
 
 import httpx
+from fastapi import HTTPException
+from starlette.requests import Request
 
 from app import logger
 from app.version import __major__version__
 
 REQUEST_TIMEOUT = 5
+
+
+def validate_provider_value(provider, supported_providers):
+    """Reject provider filters that do not identify a configured provider."""
+    if provider is not None and provider not in supported_providers:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported provider: {provider}",
+        )
+
+
+async def reject_unknown_query_params(request: Request):
+    """Reject query keys that are not declared by the matched endpoint."""
+    route = request.scope.get("route")
+    declared = {
+        parameter.alias
+        for parameter in getattr(getattr(route, "dependant", None), "query_params", [])
+    }
+    unknown = sorted(set(request.query_params.keys()) - declared)
+    if unknown:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": "Unsupported query parameter(s)",
+                "unsupported_parameters": unknown,
+            },
+        )
 
 
 def timeit(fn):

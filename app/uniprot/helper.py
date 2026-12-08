@@ -1,6 +1,6 @@
 import asyncio
 from typing import Dict, List
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import pydantic
 from starlette import status
@@ -94,7 +94,7 @@ async def get_uniprot_summary_helper(
         )
 
         if res_range:
-            final_url = f"{final_url}&range={res_range}"
+            final_url = f"{final_url}&{urlencode({'range': res_range})}"
         if template is not None:
             final_url = f"{final_url}&{urlencode({'template': template})}"
 
@@ -172,7 +172,9 @@ def get_first_entry_with_checksum(in_result: List):
 
 
 async def get_uniprot_api_results(accessions: List[str]):
-    result = await send_async_requests([f"{UNIPROT_API}{x}" for x in accessions])
+    result = await send_async_requests(
+        [f"{UNIPROT_API}{quote(x, safe='')}" for x in accessions]
+    )
 
     final_result = {}
 
