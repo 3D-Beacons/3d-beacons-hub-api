@@ -64,7 +64,7 @@ fastapi==0.136.3
     # via
     #   3d-beacons-hub-api (pyproject.toml)
     #   prometheus-fastapi-instrumentator
-filelock==3.29.1
+filelock==4.3.0
     # via
     #   python-discovery
     #   virtualenv
