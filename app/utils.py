@@ -41,6 +41,18 @@ async def reject_unknown_query_params(request: Request):
         )
 
 
+def _log_request_error(url: str, error: Exception, fallback: str):
+    """Log transport failures as one line without an exception traceback."""
+    request_url = " ".join(str(url).split())
+    error_message = " ".join(str(error).split()) or fallback
+    logger.error(
+        "Outbound request failed url=%s error=%s: %s",
+        request_url,
+        type(error).__name__,
+        error_message,
+    )
+
+
 def timeit(fn):
     def wrapper(*args, **kwargs):
         start = time.time()
@@ -67,14 +79,12 @@ async def request_get(url: str):
     async with httpx.AsyncClient() as client:
         try:
             response = await client.get(url, timeout=REQUEST_TIMEOUT)
-        except httpx.TimeoutException:
-            logger.error(f"Timeout for {url}")
-        except httpx.HTTPError:
-            logger.error(f"Error while making a request to {url}", exc_info=True)
-        except Exception:
-            logger.error(
-                f"Unknown error while making a request to {url}", exc_info=True
-            )
+        except httpx.TimeoutException as exc:
+            _log_request_error(url, exc, "request timed out")
+        except httpx.HTTPError as exc:
+            _log_request_error(url, exc, "HTTP transport error")
+        except Exception as exc:
+            _log_request_error(url, exc, "unexpected request error")
         finally:
             await client.aclose()
             return response
@@ -85,14 +95,12 @@ async def request_post(url: str, data):
     async with httpx.AsyncClient() as client:
         try:
             response = await client.post(url, timeout=REQUEST_TIMEOUT, data=data)
-        except httpx.TimeoutException:
-            logger.error(f"Timeout for {url}")
-        except httpx.HTTPError:
-            logger.error(f"Error while making a request to {url}", exc_info=True)
-        except Exception:
-            logger.error(
-                f"Unknown error while making a request to {url}", exc_info=True
-            )
+        except httpx.TimeoutException as exc:
+            _log_request_error(url, exc, "request timed out")
+        except httpx.HTTPError as exc:
+            _log_request_error(url, exc, "HTTP transport error")
+        except Exception as exc:
+            _log_request_error(url, exc, "unexpected request error")
         finally:
             await client.aclose()
             return response
