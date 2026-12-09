@@ -31,6 +31,10 @@ The 3D-Beacons Hub API is an integrator that makes API requests to Beacon APIs a
 
 Requests with unsupported query parameters or malformed identifiers and filters are rejected with HTTP 422 before outbound requests are made. Template filters accept four-character PDB identifiers, documented assembly/chain forms, and extended identifiers using the `pdb_` prefix followed by eight alphanumeric characters (for example, `pdb_1000axyz`).
 
+### Upstream request errors
+
+Failed outbound HTTP requests are logged as one line containing the full upstream URL, exception type, and normalized error message, without a traceback.
+
 ## Getting Started
 These instructions will get you a copy of the project up and running on your local machine for development and testing purposes.
 
