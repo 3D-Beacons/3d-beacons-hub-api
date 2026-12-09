@@ -20,6 +20,7 @@ classifiers = [
 ]
 dependencies = [
   "anyio>=4.14.2,<5.0.0",
+  "certifi>=2026.10.18,<2027.0.0",
   "fastapi>=0.136.0,<0.137.0",
   "uvicorn>=0.30.0,<0.31.0",
   "gunicorn>=22.0.0,<23.0.0",
