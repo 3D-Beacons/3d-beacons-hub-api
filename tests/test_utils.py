@@ -1,7 +1,38 @@
+import httpx
+import pytest
+
 from app.config import get_base_service_url, get_services
 from app.uniprot.uniprot import filter_on_checksum, get_first_entry_with_checksum
-from app.utils import get_final_service_url
+from app.utils import get_final_service_url, request_get, request_post
 from app.version import __major__version__
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method", ["get", "post"])
+async def test_request_transport_error_logs_url_without_traceback(mocker, method):
+    url = "https://provider.example/api/summary/P38398.json?range=1-10"
+    error = httpx.ProxyError("503 Service Unavailable")
+    client = mocker.MagicMock()
+    client.__aenter__ = mocker.AsyncMock(return_value=client)
+    client.__aexit__ = mocker.AsyncMock(return_value=False)
+    client.aclose = mocker.AsyncMock()
+    setattr(client, method, mocker.AsyncMock(side_effect=error))
+    mocker.patch("app.utils.httpx.AsyncClient", return_value=client)
+    error_log = mocker.patch("app.utils.logger.error")
+
+    if method == "get":
+        response = await request_get(url)
+    else:
+        response = await request_post(url, data={"query": "value"})
+
+    assert response is None
+    error_log.assert_called_once_with(
+        "Outbound request failed url=%s error=%s: %s",
+        url,
+        "ProxyError",
+        "503 Service Unavailable",
+    )
+    assert "exc_info" not in error_log.call_args.kwargs
 
 
 def test_get_final_service_url():
