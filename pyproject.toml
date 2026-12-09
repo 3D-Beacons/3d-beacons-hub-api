@@ -19,6 +19,7 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
+  "anyio>=4.14.2,<5.0.0",
   "fastapi>=0.136.0,<0.137.0",
   "uvicorn>=0.30.0,<0.31.0",
   "gunicorn>=22.0.0,<23.0.0",

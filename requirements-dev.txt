@@ -6,8 +6,9 @@ annotated-doc==0.0.4
     # via fastapi
 annotated-types==0.7.0
     # via pydantic
-anyio==4.14.2
+anyio==4.16.0
     # via
+    #   3d-beacons-hub-api (pyproject.toml)
     #   httpx
     #   starlette
 async-asgi-testclient==1.4.11
@@ -184,7 +185,7 @@ types-requests==2.32.0.20241016
     # via 3d-beacons-hub-api (pyproject.toml)
 types-setuptools==82.0.0.20260518
     # via types-cffi
-typing-extensions==4.15.0
+typing-extensions==4.16.0
     # via
     #   3d-beacons-hub-api (pyproject.toml)
     #   anyio
